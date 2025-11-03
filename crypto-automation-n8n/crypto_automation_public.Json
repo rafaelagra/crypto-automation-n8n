@@ -1,0 +1,203 @@
+{
+  "name": "crypto automation n8n",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        80,
+        -256
+      ],
+      "id": "YOUR_SPREADSHEET_ID_HERE",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        32,
+        -16
+      ],
+      "id": "YOUR_SPREADSHEET_ID_HERE",
+      "name": "get crypto prices"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_VALUE_HERE",
+          "mode": "list",
+          "cachedResultName": "crypto automation n8n",
+          "cachedResultUrl": "YOUR_SPREADSHEET_URL_HERE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "YOUR_SPREADSHEET_URL_HERE"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "moeda": "={{$json[\"moeda\"]}}",
+            "preço (USD)": "={{$json[\"preco_usd\"]}}",
+            "variação 24h (%)": "={{$json[\"variacao_24h\"]}}",
+            "Data/Hora": "={{$json[\"datetime\"]}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "moeda",
+              "displayName": "moeda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "preço (USD)",
+              "displayName": "preço (USD)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "variação 24h (%)",
+              "displayName": "variação 24h (%)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Data/Hora",
+              "displayName": "Data/Hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "YOUR_SPREADSHEET_ID_HERE",
+      "name": "append to sheet",
+      "credentials": {
+        "YOUR_CREDENTIALS_HERE": {
+          "id": "YOUR_SPREADSHEET_ID_HERE",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// pega com segurança o JSON do primeiro item de entrada\nconst input = (items && items[0] && items[0].json) ? items[0].json : {};\n\n// timestamp em horário de Brasília\nconst now = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });\n\n// moedas a extrair\nconst coins = ['bitcoin', 'ethereum'];\n\n// monta array de saída (um item por moeda)\nconst output = coins\n  .filter(c => input[c]) // só se existir no input\n  .map(c => {\n    const info = input[c];\n    return {\n      json: {\n        moeda: c,\n        preco_usd: info && info.usd ? Number(info.usd).toFixed(2) : null,\n        variacao_24h: info && info.usd_24h_change ? Number(info.usd_24h_change).toFixed(2) : null,\n        datetime: now\n      }\n    };\n  });\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -16
+      ],
+      "id": "YOUR_SPREADSHEET_ID_HERE",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        -16
+      ],
+      "id": "YOUR_SPREADSHEET_ID_HERE",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        []
+      ]
+    },
+    "get crypto prices": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "append to sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "append to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "get crypto prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "YOUR_SPREADSHEET_ID_HERE",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_SPREADSHEET_ID_HERE"
+  },
+  "id": "YOUR_SPREADSHEET_ID_HERE",
+  "tags": []
+}
